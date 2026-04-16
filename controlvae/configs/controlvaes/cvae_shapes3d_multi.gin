@@ -1,0 +1,91 @@
+from __gin__ import dynamic_registration
+
+from controlvae.datasets import grouped_factors_datasetv2
+from controlvae.models import networks
+from controlvae.models import model_multi
+
+
+# HPARAMS
+
+BATCH_SIZE = 64
+N_SAMPLES_PER_GROUP = None
+N_WORKERS = 0
+
+ATTRIBUTES = ['floor_color', 'wall_color', 'object_color', 'object_size', 'object_type', 'azimuth']
+
+N_CLASSES_PER_FACTOR = [10, 10, 10, 8, 4, 15]
+QUANTIZED = [False, False, False, False, False, False]
+
+CLASS_VALUES = None 
+
+LATENT_DIM = 64 
+HIDDEN_DIM = 1024
+DEPTH = 3
+
+LEARNING_RATE = 1e-4
+
+
+# HPARAMS ELBO
+
+BETA_KL_C = 0.001
+WARMUP_KL_C = 1
+
+BETA_KL_K = 0.001
+WARMUP_KL_K = 1
+
+
+# HPARAMS CONTRASTIVE
+
+USE_CONTRAST = True
+BETA_CONTRAST = 1.
+WARMUP_CONTRAST = 1
+
+TEMPERATURE = 0.07
+
+VERSION = 'vlneg'  # 'vlnegK'
+
+
+# LOAD DATA
+grouped_factors_datasetv2.load_groups_datav2:
+    n_samples_per_group = %N_SAMPLES_PER_GROUP
+    batch_size = %BATCH_SIZE
+    val_ratio = 0.05
+    n_workers = %N_WORKERS
+    seed = 42
+
+
+# NETWORKS
+
+networks.LatentEncoder:
+    latent_dim = %LATENT_DIM
+    control_dim = %LATENT_DIM
+    depth = %DEPTH
+    hidden_dim = %HIDDEN_DIM
+
+networks.LatentDecoder:
+    latent_dim = %LATENT_DIM
+    control_dim = %LATENT_DIM
+    depth = %DEPTH
+    hidden_dim = %HIDDEN_DIM
+
+
+# MODEL
+model_multi.ControlVAEMulti:
+    control_extractor = @networks.LatentEncoder
+    latent_projector = @networks.LatentDecoder
+    attributes = %ATTRIBUTES
+    n_classes_per_factor = %N_CLASSES_PER_FACTOR
+    class_values = %CLASS_VALUES
+    quantized = %QUANTIZED
+    lr = %LEARNING_RATE
+    beta_kl_c = %BETA_KL_C
+    beta_kl_k = %BETA_KL_K
+    warmup_kl_c = %WARMUP_KL_C
+    warmup_kl_k = %WARMUP_KL_K
+    use_contrast = %USE_CONTRAST
+    beta_contrast = %BETA_CONTRAST
+    warmup_contrast = %WARMUP_CONTRAST
+    temperature = %TEMPERATURE
+    n_ex_val = 1000
+    n_samples_per_group = %N_SAMPLES_PER_GROUP
+    version = %VERSION

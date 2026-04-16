@@ -1,0 +1,52 @@
+from __gin__ import dynamic_registration
+
+from controlvae.datasets import image_dataset
+from controlvae.models import networks
+from controlvae.eval.baselines import twostagevae
+
+
+# HPARAMS
+
+BATCH_SIZE = 64
+N_WORKERS = 8
+
+ATTRIBUTES = ['shape', 'scale', 'orientation', 'position_x', 'position_y']
+
+
+LATENT_DIM = 10 
+HIDDEN_DIM = 1024
+DEPTH = 3
+
+LEARNING_RATE = 1e-4
+
+
+# LOAD DATA
+image_dataset.load_image_data:
+    attributes = %ATTRIBUTES
+    batch_size = %BATCH_SIZE
+    val_ratio = 0.05
+    n_workers = %N_WORKERS
+    seed = 42
+    dataset_name = 'dsprites'
+
+
+# NETWORKS
+
+networks.LatentEncoder:
+    latent_dim = %LATENT_DIM
+    control_dim = %LATENT_DIM
+    depth = %DEPTH
+    hidden_dim = %HIDDEN_DIM
+
+networks.LatentDecoder:
+    latent_dim = %LATENT_DIM
+    control_dim = %LATENT_DIM
+    depth = %DEPTH
+    hidden_dim = %HIDDEN_DIM
+
+
+# MODEL
+twostagevae.TwoStageVAE:
+    control_extractor = @networks.LatentEncoder
+    latent_projector = @networks.LatentDecoder
+    lr = %LEARNING_RATE

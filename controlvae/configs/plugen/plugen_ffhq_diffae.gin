@@ -1,0 +1,46 @@
+from __gin__ import dynamic_registration
+
+from controlvae.datasets import image_dataset
+from controlvae.eval.baselines import plugen
+
+
+# HPARAMS
+
+BATCH_SIZE = 32
+N_WORKERS = 0
+
+VAR_RATIO_FILEPATH = '/data/unagi0/sarah/data/stylegan2-ffhq/attributes/var_ratio.pth'
+
+ATTRIBUTES = ['gender', 'glasses', 'yaw', 'pitch', 'baldness', 'beard', 'age', 'smile']
+
+N_CLASSES_PER_FACTOR = [2, 2, 6, 6, 2, 2, 8, 2]
+
+LATENT_DIM = 512 
+
+SIGMA_INIT = 0.4
+SIGMA_DECAY = 0.999
+
+LEARNING_RATE = 1e-4
+
+
+# LOAD DATA
+image_dataset.load_image_data:
+    attributes = %ATTRIBUTES
+    batch_size = %BATCH_SIZE
+    val_ratio = 0.2
+    n_workers = %N_WORKERS
+    seed = 42
+    dataset_name = 'styleflow'
+
+
+# MODEL
+plugen.PluGeN:
+    latent_dim = %LATENT_DIM
+    attributes = %ATTRIBUTES
+    n_classes_per_attributes = %N_CLASSES_PER_FACTOR
+    sigma_init = %SIGMA_INIT
+    sigma_decay = %SIGMA_DECAY
+    lr = %LEARNING_RATE
+    use_grad_clip = True
+    var_ratio_filepath = %VAR_RATIO_FILEPATH    
+    n_ex_val = 1000
